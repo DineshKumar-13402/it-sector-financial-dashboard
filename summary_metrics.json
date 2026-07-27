@@ -1,0 +1,45 @@
+{
+  "companies_analyzed": 4,
+  "fy_years_covered": 11,
+  "total_company_year_rows": 43,
+  "approx_data_points": 344,
+  "overall_backtested_mape_pct": 3.42,
+  "fx_correlation_usdinr_vs_sector_revenue_growth": 0.487,
+  "pipeline_runtime_seconds": 0.076,
+  "per_company_cagr_and_margins": {
+    "TCS": {
+      "revenue_cagr_pct": 9.41,
+      "profit_cagr_pct": 7.35,
+      "avg_opm_pct": 27.0,
+      "avg_roce_pct": 52.91,
+      "inr_vs_usd_growth_gap_pct_pts": 2.57
+    },
+    "Infosys": {
+      "revenue_cagr_pct": 11.08,
+      "profit_cagr_pct": 8.13,
+      "avg_opm_pct": 25.45,
+      "avg_roce_pct": 35.18,
+      "inr_vs_usd_growth_gap_pct_pts": 2.99
+    },
+    "Wipro": {
+      "revenue_cagr_pct": 6.1,
+      "profit_cagr_pct": 4.01,
+      "avg_opm_pct": 20.18,
+      "avg_roce_pct": 19.45,
+      "inr_vs_usd_growth_gap_pct_pts": 2.7
+    },
+    "HCLTech": {
+      "revenue_cagr_pct": 11.83,
+      "profit_cagr_pct": 7.61,
+      "avg_opm_pct": 22.9,
+      "avg_roce_pct": 29.5,
+      "inr_vs_usd_growth_gap_pct_pts": 3.13
+    }
+  },
+  "per_company_backtested_mape_pct": {
+    "TCS": 3.24,
+    "Infosys": 3.8,
+    "Wipro": 4.07,
+    "HCLTech": 2.57
+  }
+}
