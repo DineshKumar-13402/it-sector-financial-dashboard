@@ -194,6 +194,77 @@
   a{ color:var(--gold-bright); }
 
   .legend-dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+
+  /* ---------- Filter bar ---------- */
+  .filter-bar{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+    padding:18px 6vw;
+    background:var(--ink-2);
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .filter-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--parchment-dim);
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  .filter-buttons{ display:flex; gap:8px; flex-wrap:wrap; }
+  .filter-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    padding:7px 14px;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--parchment-dim);
+    border-radius:2px;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .filter-btn:hover{ border-color:var(--gold); color:var(--parchment); }
+  .filter-btn.active{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--ink);
+  }
+  .filter-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--gold-bright);
+    margin-left:auto;
+  }
+  .range-select-group{ display:flex; align-items:center; gap:4px; }
+  .fy-select{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    padding:6px 8px;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--parchment);
+    border-radius:2px;
+    cursor:pointer;
+  }
+  .fy-select:hover{ border-color:var(--gold); }
+  .filter-caveat{
+    padding:8px 6vw 14px;
+    background:var(--ink-2);
+    border-bottom:1px solid var(--line);
+    font-size:11.5px;
+    color:var(--parchment-dim);
+    font-style:italic;
+    line-height:1.5;
+  }
+  @media (max-width:700px){
+    .filter-note{ margin-left:0; width:100%; }
+  }
 </style>
 </head>
 <body>
@@ -211,11 +282,35 @@
   <div class="ledger-entry" id="heroStats"></div>
 </header>
 
+<div class="filter-bar">
+  <span class="filter-label">Custom range:</span>
+  <span class="range-select-group">
+    <select id="fromFY" class="fy-select"></select>
+    <span class="filter-label" style="margin:0 2px;">to</span>
+    <select id="toFY" class="fy-select"></select>
+  </span>
+  <span class="filter-label" style="margin-left:8px;">Quick set:</span>
+  <div class="filter-buttons" id="filterButtons">
+    <button data-window="1" class="filter-btn">1Y</button>
+    <button data-window="3" class="filter-btn">3Y</button>
+    <button data-window="4" class="filter-btn">4Y</button>
+    <button data-window="5" class="filter-btn">5Y</button>
+    <button data-window="10" class="filter-btn">10Y</button>
+    <button data-window="all" class="filter-btn active">All</button>
+  </div>
+  <span class="filter-note" id="filterNote">Showing all 11 fiscal years (FY2016–FY2026)</span>
+</div>
+<div class="filter-caveat">
+  Note: underlying data is annual (one audited figure per company per fiscal year) — this
+  range picker selects any FY-to-FY window, but sub-year (quarterly/monthly) granularity
+  isn't available in this dataset.
+</div>
+
 <main>
 
   <section id="revenue-section">
     <div class="section-head">
-      <h2>Revenue trend, FY16–FY26</h2>
+      <h2>Revenue trend, <span id="revWindowLabel">FY16–FY26</span></h2>
       <div class="note">Rs. Crore, consolidated</div>
     </div>
     <div class="card">
@@ -226,11 +321,11 @@
   <section id="margins-section">
     <div class="grid-2">
       <div class="card">
-        <h3>Operating margin, 10-yr average</h3>
+        <h3>Operating margin, <span id="opmWindowLabel">10-yr</span> average</h3>
         <canvas id="opmChart" height="220"></canvas>
       </div>
       <div class="card">
-        <h3>ROCE, 10-yr average</h3>
+        <h3>ROCE, <span id="roceWindowLabel">10-yr</span> average</h3>
         <canvas id="roceChart" height="220"></canvas>
       </div>
     </div>
@@ -239,7 +334,7 @@
   <section id="currency-section">
     <div class="section-head">
       <h2>Currency impact: INR growth vs. USD (constant-currency) growth</h2>
-      <div class="note">Avg. gap in percentage points, 10yr</div>
+      <div class="note">Avg. gap in percentage points, <span id="fxWindowLabel">10yr</span></div>
     </div>
     <div class="grid-2">
       <div class="card">
@@ -247,13 +342,7 @@
       </div>
       <div class="card">
         <h3>Reading the gap</h3>
-        <p style="color:var(--parchment-dim); font-size:14.5px; line-height:1.6;">
-          Every company's INR-reported revenue grows faster on paper than its dollar revenue —
-          the gap is the rupee's average depreciation showing up as "growth" that clients never felt.
-          HCLTech shows the widest gap (<b style="color:var(--gold-bright)">3.13 pts</b>), TCS the narrowest
-          (<b style="color:var(--gold-bright)">2.57 pts</b>). Correlation between USD-INR YoY depreciation
-          and sector-average INR revenue growth: <b class="mono" style="color:var(--gold-bright)">r = 0.487</b>.
-        </p>
+        <p style="color:var(--parchment-dim); font-size:14.5px; line-height:1.6;" id="fxReadingText"></p>
       </div>
     </div>
   </section>
@@ -261,7 +350,7 @@
   <section id="correlation-section">
     <div class="section-head">
       <h2>Cross-company revenue-growth correlation</h2>
-      <div class="note">Pearson r, YoY INR revenue growth</div>
+      <div class="note">Pearson r, YoY INR revenue growth (<span id="corrWindowLabel">10yr</span>)</div>
     </div>
     <div class="card">
       <div class="corr-grid" id="corrGrid"></div>
@@ -271,12 +360,12 @@
   <section id="forecast-section">
     <div class="section-head">
       <h2>Revenue forecast — backtested accuracy</h2>
-      <div class="note">Linear-trend model, walk-forward validated on last 3 FYs</div>
+      <div class="note">Linear-trend model, walk-forward validated on last 3 FYs of full history (not affected by view window)</div>
     </div>
     <div class="card">
       <table id="forecastTable">
         <thead>
-          <tr><th>Company</th><th>Backtested MAPE</th><th>Revenue CAGR (10yr)</th><th>Profit CAGR (10yr)</th><th>Avg OPM</th><th>Avg ROCE</th></tr>
+          <tr><th>Company</th><th>Backtested MAPE<br><span style="font-weight:400;font-size:10px;">(full history)</span></th><th id="cagrHeader">Revenue CAGR (window)</th><th id="profitCagrHeader">Profit CAGR (window)</th><th id="opmHeader">Avg OPM (window)</th><th id="roceHeader">Avg ROCE (window)</th></tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -304,12 +393,14 @@ const COLORS = { TCS:"#D6A94A", Infosys:"#3F7169", Wipro:"#A6453D", HCLTech:"#7D
 const companies = ["TCS","Infosys","Wipro","HCLTech"];
 const D = DASHBOARD_DATA.series;
 const S = DASHBOARD_DATA.summary;
+const allFY = [...new Set(companies.flatMap(c=>D[c].fy))].sort((a,b)=>a-b);
+const MIN_FY = allFY[0], MAX_FY = allFY[allFY.length-1];
 
 Chart.defaults.color = "#B9B2A0";
 Chart.defaults.font.family = "'IBM Plex Mono', monospace";
 Chart.defaults.borderColor = "#2A3C52";
 
-// ---- Ledger tape ----
+// ============ STATIC (full-history) sections: ledger tape + hero ============
 const tapeItems = [];
 companies.forEach(c=>{
   const s = S.per_company_cagr_and_margins[c];
@@ -320,7 +411,6 @@ tapeItems.push(`<span>SECTOR FX-GROWTH CORR r=${S.fx_correlation_usdinr_vs_secto
 tapeItems.push(`<span>FORECAST MAPE ${S.overall_backtested_mape_pct}%</span>`);
 document.getElementById('tapeTrack').innerHTML = tapeItems.join('') + tapeItems.join('');
 
-// ---- Hero stats ----
 const latestTotal = companies.reduce((sum,c)=> sum + D[c].sales[D[c].sales.length-1], 0);
 const heroStats = [
   {num:`₹${(latestTotal/100000).toFixed(2)}L Cr`, lbl:"Combined FY26 revenue across 4 companies analyzed"},
@@ -332,122 +422,236 @@ document.getElementById('heroStats').innerHTML = heroStats.map(h=>`
   <div class="entry-item"><div class="num">${h.num}</div><div class="lbl">${h.lbl}</div></div>
 `).join('');
 
-// ---- Revenue trend chart ----
-const allFY = [...new Set(companies.flatMap(c=>D[c].fy))].sort();
-new Chart(document.getElementById('revenueChart'), {
-  type:'line',
-  data:{
-    labels: allFY,
-    datasets: companies.map(c=>({
-      label:c,
-      data: allFY.map(fy=>{
-        const idx = D[c].fy.indexOf(fy);
-        return idx>=0 ? D[c].sales[idx] : null;
-      }),
-      borderColor: COLORS[c],
-      backgroundColor: COLORS[c],
-      tension:0.25,
-      spanGaps:true,
-      pointRadius:2,
-    }))
-  },
-  options:{
-    responsive:true,
-    plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
-    scales:{
-      y:{ title:{display:true, text:'Revenue (Rs Cr)'}, grid:{color:'#2A3C52'} },
-      x:{ title:{display:true, text:'Fiscal Year'}, grid:{display:false} }
-    }
-  }
+// ============ Populate From/To FY selects ============
+const fromSel = document.getElementById('fromFY');
+const toSel = document.getElementById('toFY');
+allFY.forEach(fy=>{
+  fromSel.innerHTML += `<option value="${fy}">FY${fy}</option>`;
+  toSel.innerHTML += `<option value="${fy}">FY${fy}</option>`;
 });
+fromSel.value = MIN_FY;
+toSel.value = MAX_FY;
 
-// ---- OPM bar chart ----
-new Chart(document.getElementById('opmChart'), {
-  type:'bar',
-  data:{
-    labels: companies,
-    datasets:[{
-      data: companies.map(c=>S.per_company_cagr_and_margins[c].avg_opm_pct),
-      backgroundColor: companies.map(c=>COLORS[c]),
-      borderRadius:2,
-    }]
-  },
-  options:{
-    plugins:{ legend:{display:false} },
-    scales:{ y:{ title:{display:true,text:'Avg OPM %'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } }
+// ============ Helper: compute metrics for a company within [fromFY, toFY] ============
+function getWindowMetrics(company, fromFY, toFY){
+  const s = D[company];
+  const idxs = s.fy.map((fy,i)=>({fy,i})).filter(o=>o.fy>=fromFY && o.fy<=toFY).map(o=>o.i);
+  if(idxs.length===0) return null;
+
+  const fys = idxs.map(i=>s.fy[i]);
+  const sales = idxs.map(i=>s.sales[i]);
+  const netprofit = idxs.map(i=>s.netprofit[i]);
+  const opm = idxs.map(i=>s.opm[i]);
+  const roce = idxs.map(i=>s.roce[i]);
+
+  const years = fys[fys.length-1] - fys[0];
+  const revCagr = years>0 ? ((sales[sales.length-1]/sales[0])**(1/years) - 1) * 100 : null;
+  const profitCagr = years>0 ? ((netprofit[netprofit.length-1]/netprofit[0])**(1/years) - 1) * 100 : null;
+  const avgOpm = opm.reduce((a,b)=>a+b,0)/opm.length;
+  const avgRoce = roce.reduce((a,b)=>a+b,0)/roce.length;
+
+  // currency gap: mean(rev_yoy_inr - rev_yoy_usd) over window, excluding nulls, excluding the window's first year (no YoY)
+  const gaps = idxs.map(i=>{
+    const inr = s.rev_yoy_inr[i], usd = s.rev_yoy_usd[i];
+    return (inr!=null && usd!=null) ? (inr-usd) : null;
+  }).filter(v=>v!=null);
+  const avgGap = gaps.length ? gaps.reduce((a,b)=>a+b,0)/gaps.length : null;
+
+  return { fys, sales, netprofit, opm, roce, revCagr, profitCagr, avgOpm, avgRoce, avgGap, years, nPoints: idxs.length };
+}
+
+function pearson(x, y){
+  const n = x.length;
+  if(n<2) return null;
+  const mx = x.reduce((a,b)=>a+b,0)/n, my = y.reduce((a,b)=>a+b,0)/n;
+  let num=0, dx2=0, dy2=0;
+  for(let i=0;i<n;i++){
+    const dx=x[i]-mx, dy=y[i]-my;
+    num += dx*dy; dx2 += dx*dx; dy2 += dy*dy;
   }
-});
+  const denom = Math.sqrt(dx2*dy2);
+  return denom===0 ? null : num/denom;
+}
 
-// ---- ROCE bar chart ----
-new Chart(document.getElementById('roceChart'), {
-  type:'bar',
-  data:{
-    labels: companies,
-    datasets:[{
-      data: companies.map(c=>S.per_company_cagr_and_margins[c].avg_roce_pct),
-      backgroundColor: companies.map(c=>COLORS[c]),
-      borderRadius:2,
-    }]
-  },
-  options:{
-    plugins:{ legend:{display:false} },
-    scales:{ y:{ title:{display:true,text:'Avg ROCE %'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } }
-  }
-});
-
-// ---- FX gap chart ----
-new Chart(document.getElementById('fxChart'), {
-  type:'bar',
-  data:{
-    labels: companies,
-    datasets:[{
-      label:'INR growth minus USD growth (pct pts)',
-      data: companies.map(c=>S.per_company_cagr_and_margins[c].inr_vs_usd_growth_gap_pct_pts),
-      backgroundColor: companies.map(c=>COLORS[c]),
-      borderRadius:2,
-    }]
-  },
-  options:{
-    plugins:{ legend:{display:false} },
-    scales:{ y:{ title:{display:true,text:'Gap (pct pts)'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } }
-  }
-});
-
-// ---- Correlation heat grid ----
 function heatColor(v){
-  // v in [-1,1], map to gold(low)->teal(high) via lightness
   const t = (v+1)/2;
   const r = Math.round(166 + (63-166)*t);
   const g = Math.round(69 + (113-69)*t);
   const b = Math.round(61 + (105-61)*t);
   return `rgb(${r},${g},${b})`;
 }
-let corrHtml = `<div></div>` + companies.map(c=>`<div class="collabel">${c}</div>`).join('');
-companies.forEach(rowC=>{
-  corrHtml += `<div class="rowlabel">${rowC}</div>`;
-  companies.forEach(colC=>{
-    const v = DASHBOARD_DATA.corr[rowC][colC];
-    corrHtml += `<div class="heatcell" style="background:${heatColor(v)}; color:#0E1A2B;">${v.toFixed(2)}</div>`;
+
+// ============ Chart instances (created once, updated on filter change) ============
+let revenueChart, opmChart, roceChart, fxChart;
+
+function initCharts(){
+  revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type:'line',
+    data:{ labels:[], datasets: companies.map(c=>({ label:c, data:[], borderColor:COLORS[c], backgroundColor:COLORS[c], tension:0.25, spanGaps:true, pointRadius:3 })) },
+    options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } },
+      scales:{ y:{ title:{display:true, text:'Revenue (Rs Cr)'}, grid:{color:'#2A3C52'} }, x:{ title:{display:true, text:'Fiscal Year'}, grid:{display:false} } } }
   });
+  opmChart = new Chart(document.getElementById('opmChart'), {
+    type:'bar',
+    data:{ labels: companies, datasets:[{ data:[], backgroundColor: companies.map(c=>COLORS[c]), borderRadius:2 }] },
+    options:{ plugins:{ legend:{display:false} }, scales:{ y:{ title:{display:true,text:'Avg OPM %'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } } }
+  });
+  roceChart = new Chart(document.getElementById('roceChart'), {
+    type:'bar',
+    data:{ labels: companies, datasets:[{ data:[], backgroundColor: companies.map(c=>COLORS[c]), borderRadius:2 }] },
+    options:{ plugins:{ legend:{display:false} }, scales:{ y:{ title:{display:true,text:'Avg ROCE %'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } } }
+  });
+  fxChart = new Chart(document.getElementById('fxChart'), {
+    type:'bar',
+    data:{ labels: companies, datasets:[{ label:'INR growth minus USD growth (pct pts)', data:[], backgroundColor: companies.map(c=>COLORS[c]), borderRadius:2 }] },
+    options:{ plugins:{ legend:{display:false} }, scales:{ y:{ title:{display:true,text:'Gap (pct pts)'}, grid:{color:'#2A3C52'} }, x:{ grid:{display:false} } } }
+  });
+}
+
+// ============ Main render function, called whenever the range changes ============
+function renderAll(fromFY, toFY){
+  if(fromFY > toFY){ [fromFY, toFY] = [toFY, fromFY]; fromSel.value = fromFY; toSel.value = toFY; }
+  const windowYears = toFY - fromFY;
+  const isFullRange = (fromFY===MIN_FY && toFY===MAX_FY);
+  const windowLabelShort = isFullRange ? "10-yr" : (windowYears===0 ? `FY${fromFY} only` : `${windowYears}-yr`);
+  const windowLabelFY = `FY${fromFY}–FY${toFY}`;
+
+  document.getElementById('filterNote').textContent = isFullRange
+    ? `Showing all ${allFY.length} fiscal years (FY${MIN_FY}–FY${MAX_FY})`
+    : `Showing FY${fromFY} to FY${toFY} (${windowYears+1} fiscal year${windowYears===0?'':'s'})`;
+  document.getElementById('revWindowLabel').textContent = windowLabelFY;
+  document.getElementById('opmWindowLabel').textContent = windowLabelShort;
+  document.getElementById('roceWindowLabel').textContent = windowLabelShort;
+  document.getElementById('fxWindowLabel').textContent = windowLabelShort;
+  document.getElementById('corrWindowLabel').textContent = windowLabelShort;
+  document.getElementById('cagrHeader').textContent = windowYears===0 ? 'Revenue CAGR (single year, N/A)' : `Revenue CAGR (${windowLabelShort})`;
+  document.getElementById('profitCagrHeader').textContent = windowYears===0 ? 'Profit CAGR (single year, N/A)' : `Profit CAGR (${windowLabelShort})`;
+  document.getElementById('opmHeader').textContent = `Avg OPM (${windowLabelShort})`;
+  document.getElementById('roceHeader').textContent = `Avg ROCE (${windowLabelShort})`;
+
+  // Update active button state (only exact preset matches get highlighted)
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  if(isFullRange){
+    document.querySelector('.filter-btn[data-window="all"]').classList.add('active');
+  } else {
+    const matchBtn = document.querySelector(`.filter-btn[data-window="${windowYears}"]`);
+    if(matchBtn && toFY===MAX_FY) matchBtn.classList.add('active');
+  }
+
+  const windowFY = allFY.filter(fy=>fy>=fromFY && fy<=toFY);
+  const metrics = {};
+  companies.forEach(c=> metrics[c] = getWindowMetrics(c, fromFY, toFY));
+
+  // ---- Revenue trend chart ----
+  revenueChart.data.labels = windowFY;
+  revenueChart.data.datasets.forEach(ds=>{
+    const c = ds.label;
+    ds.data = windowFY.map(fy=>{
+      const idx = D[c].fy.indexOf(fy);
+      return idx>=0 ? D[c].sales[idx] : null;
+    });
+  });
+  revenueChart.update();
+
+  // ---- OPM / ROCE / FX bar charts ----
+  opmChart.data.datasets[0].data = companies.map(c=> metrics[c] ? metrics[c].avgOpm : null);
+  opmChart.update();
+  roceChart.data.datasets[0].data = companies.map(c=> metrics[c] ? metrics[c].avgRoce : null);
+  roceChart.update();
+  fxChart.data.datasets[0].data = companies.map(c=> metrics[c] ? metrics[c].avgGap : null);
+  fxChart.update();
+
+  // ---- Currency reading text ----
+  const gapVals = companies.map(c=>({c, gap:metrics[c]?metrics[c].avgGap:null})).filter(o=>o.gap!=null);
+  let fxText = '';
+  if(gapVals.length>=2){
+    const maxG = gapVals.reduce((a,b)=>b.gap>a.gap?b:a);
+    const minG = gapVals.reduce((a,b)=>b.gap<a.gap?b:a);
+    const inrGrowths = [], usdGrowths = [];
+    windowFY.forEach(fy=>{
+      companies.forEach(c=>{
+        const idx = D[c].fy.indexOf(fy);
+        if(idx>=0){
+          if(D[c].rev_yoy_inr[idx]!=null) inrGrowths.push(D[c].rev_yoy_inr[idx]);
+          if(D[c].rev_yoy_usd[idx]!=null) usdGrowths.push(D[c].rev_yoy_usd[idx]);
+        }
+      });
+    });
+    fxText = `Every company's INR-reported revenue grows faster on paper than its dollar revenue in this window —
+      the gap is the rupee's depreciation showing up as "growth" that clients never felt.
+      ${maxG.c} shows the widest gap (<b style="color:var(--gold-bright)">${maxG.gap.toFixed(2)} pts</b>), ${minG.c} the narrowest
+      (<b style="color:var(--gold-bright)">${minG.gap.toFixed(2)} pts</b>), over ${windowLabelFY}.`;
+  } else {
+    fxText = `Not enough data points in this window to compute a currency growth gap (need at least 2
+      consecutive fiscal years). Widen the range to see this metric.`;
+  }
+  document.getElementById('fxReadingText').innerHTML = fxText;
+
+  // ---- Correlation heat grid (recomputed on windowed YoY growth arrays) ----
+  const growthSeries = {};
+  companies.forEach(c=>{
+    growthSeries[c] = windowFY.map(fy=>{
+      const idx = D[c].fy.indexOf(fy);
+      return (idx>=0 && D[c].rev_yoy_inr[idx]!=null) ? D[c].rev_yoy_inr[idx] : null;
+    });
+  });
+  let corrHtml = `<div></div>` + companies.map(c=>`<div class="collabel">${c}</div>`).join('');
+  companies.forEach(rowC=>{
+    corrHtml += `<div class="rowlabel">${rowC}</div>`;
+    companies.forEach(colC=>{
+      const pairs = growthSeries[rowC].map((v,i)=>[v, growthSeries[colC][i]]).filter(p=>p[0]!=null && p[1]!=null);
+      const v = pairs.length>=2 ? pearson(pairs.map(p=>p[0]), pairs.map(p=>p[1])) : null;
+      const label = v==null ? 'N/A' : v.toFixed(2);
+      const bg = v==null ? '#2A3C52' : heatColor(v);
+      corrHtml += `<div class="heatcell" style="background:${bg}; color:#0E1A2B;">${label}</div>`;
+    });
+  });
+  document.getElementById('corrGrid').innerHTML = corrHtml;
+
+  // ---- Forecast table (MAPE stays full-history; CAGR/margins reflect window) ----
+  const tbody = document.querySelector('#forecastTable tbody');
+  tbody.innerHTML = companies.map(c=>{
+    const m = metrics[c];
+    const mape = S.per_company_backtested_mape_pct[c];
+    if(!m) return `<tr><td>${c}</td><td colspan="5">No data in this window</td></tr>`;
+    const cagrCell = m.nPoints===1 ? `N/A (single year)`
+      : m.revCagr==null
+      ? `${(( (m.sales[m.sales.length-1]/m.sales[0]) -1)*100).toFixed(2)}% (1yr growth)`
+      : `${m.revCagr.toFixed(2)}%`;
+    const profitCagrCell = m.nPoints===1 ? `N/A (single year)`
+      : m.profitCagr==null
+      ? `${(( (m.netprofit[m.netprofit.length-1]/m.netprofit[0]) -1)*100).toFixed(2)}% (1yr growth)`
+      : `${m.profitCagr.toFixed(2)}%`;
+    return `<tr>
+      <td><span class="legend-dot" style="background:${COLORS[c]}"></span>${c}</td>
+      <td>${mape.toFixed(2)}%</td>
+      <td>${cagrCell}</td>
+      <td>${profitCagrCell}</td>
+      <td>${m.avgOpm.toFixed(2)}%</td>
+      <td>${m.avgRoce.toFixed(2)}%</td>
+    </tr>`;
+  }).join('');
+}
+
+// ============ Event wiring ============
+document.getElementById('filterButtons').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.filter-btn');
+  if(!btn) return;
+  const w = btn.dataset.window;
+  if(w==='all'){
+    fromSel.value = MIN_FY; toSel.value = MAX_FY;
+  } else {
+    const n = parseInt(w,10);
+    const to = MAX_FY;
+    const from = Math.max(MIN_FY, to-n);
+    fromSel.value = from; toSel.value = to;
+  }
+  renderAll(parseInt(fromSel.value,10), parseInt(toSel.value,10));
 });
-document.getElementById('corrGrid').innerHTML = corrHtml;
+fromSel.addEventListener('change', ()=> renderAll(parseInt(fromSel.value,10), parseInt(toSel.value,10)));
+toSel.addEventListener('change', ()=> renderAll(parseInt(fromSel.value,10), parseInt(toSel.value,10)));
 
-// ---- Forecast table ----
-const tbody = document.querySelector('#forecastTable tbody');
-tbody.innerHTML = companies.map(c=>{
-  const m = S.per_company_cagr_and_margins[c];
-  const mape = S.per_company_backtested_mape_pct[c];
-  return `<tr>
-    <td><span class="legend-dot" style="background:${COLORS[c]}"></span>${c}</td>
-    <td>${mape.toFixed(2)}%</td>
-    <td>${m.revenue_cagr_pct.toFixed(2)}%</td>
-    <td>${m.profit_cagr_pct.toFixed(2)}%</td>
-    <td>${m.avg_opm_pct.toFixed(2)}%</td>
-    <td>${m.avg_roce_pct.toFixed(2)}%</td>
-  </tr>`;
-}).join('');
-
-// ---- Insights ----
+// ============ Static insights (explicitly labeled as full-history) ============
 const insights = [
   `<b>TCS carries the sector on capital efficiency</b>, not growth: its 52.9% average ROCE is roughly
    1.5&times; Infosys and nearly 3&times; Wipro, even though its 9.4% revenue CAGR trails both Infosys (11.1%) and HCLTech (11.8%).`,
@@ -466,7 +670,14 @@ const insights = [
    walk-forward on the last 3 fiscal years) — HCLTech was most predictable (2.57% MAPE), Wipro least (4.07%),
    consistent with Wipro's more volatile margin history.`,
 ];
-document.getElementById('insightsList').innerHTML = insights.map(i=>`<li>${i}</li>`).join('');
+document.getElementById('insightsList').innerHTML =
+  `<li style="opacity:0.7;"><i>These insights reference the full 10-11 year history regardless of the
+   view window above, since they describe long-term patterns.</i></li>` +
+  insights.map(i=>`<li>${i}</li>`).join('');
+
+// ============ Initial render ============
+initCharts();
+renderAll(MIN_FY, MAX_FY);
 </script>
 </body>
 </html>
